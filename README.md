@@ -37,7 +37,11 @@
 
 ## 在线体验
 
-开启 GitHub Pages 后可直接在浏览器打开：`https://<你的用户名>.github.io/quote-card-studio/`
+已经启用 GitHub Pages，无需下载：
+
+**https://zhuyanquan666-cell.github.io/quote-card-studio/**
+
+> 手机浏览器同样可用，导出图片直接存到相册。
 
 ## 快速开始
 
