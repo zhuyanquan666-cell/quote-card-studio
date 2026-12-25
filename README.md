@@ -1,102 +1,137 @@
----
-AIGC:
-    Label: "1"
-    ContentProducer: 001191440300708461136T1XGW3
-    ProduceID: c69cc6fc0d0661555331cd5c68f4e818_d9d489bf001e11f2a246525400de85a5
-    ReservedCode1: NmFAkzcZJWGDOj+0dlCp40+pb6kHeUf3aJ3R8WPWOfQnVoseK4a3eVwg2SSePJ9Ct04WhEB8K8c9ouTsmWu1TomncYZHrCVmeT/P7HJtUydDHHtmG2hCJ0YFO4vGrdy+gtLUJVntsab0axSq+FKBBaUFmGoc7K08wwMztMVrFivlrVX/7WSqhZKG4fw=
-    ContentPropagator: 001191440300708461136T1XGW3
-    PropagateID: c69cc6fc0d0661555331cd5c68f4e818_d9d489bf001e11f2a246525400de85a5
-    ReservedCode2: NmFAkzcZJWGDOj+0dlCp40+pb6kHeUf3aJ3R8WPWOfQnVoseK4a3eVwg2SSePJ9Ct04WhEB8K8c9ouTsmWu1TomncYZHrCVmeT/P7HJtUydDHHtmG2hCJ0YFO4vGrdy+gtLUJVntsab0axSq+FKBBaUFmGoc7K08wwMztMVrFivlrVX/7WSqhZKG4fw=
----
+<div align="center">
 
 # Quote Card Studio · 金句卡片生成器
 
-一个**零依赖、纯本地**的金句图文卡片批量生成工具。单文件 HTML，双击即用，不上传任何素材，不需要装环境、不需要命令行。
+**纯前端 · 零依赖 · 完全离线** — 批量把文字和背景图变成可直接发布的图文卡片
 
-面向需要持续产出「文字 + 背景图」图文的公众号作者、内容创作者、读书博主。
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![No Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)]()
+[![Single File](https://img.shields.io/badge/build-none-blue.svg)]()
+[![Offline](https://img.shields.io/badge/offline-100%25-orange.svg)]()
+
+[快速开始](#-快速开始) · [功能](#-功能) · [在线体验](#-在线体验) · [使用技巧](#-使用技巧) · [贡献](#-贡献)
+
+</div>
+
+---
 
 ---
 
-## 为什么做这个
+## 界面预览
 
-做金句图文时，最烦的不是写文案，是**重复排版**：一条文案开一次 PS、拖一次背景、调一次字、导一次图。做十条要花一两个小时。
+![界面截图](screenshots/preview-ui.png)
 
-这个工具把这件事压缩成三步：
+<table>
+<tr>
+<td align="center"><img src="screenshots/card-classic.png" width="260"><br><sub>经典模板</sub></td>
+<td align="center"><img src="screenshots/card-film.png" width="260"><br><sub>胶片模板</sub></td>
+<td align="center"><img src="screenshots/card-warm.png" width="260"><br><sub>暖白模板</sub></td>
+</tr>
+</table>
 
-1. 把文案按行粘贴进去（一行一条，几十条一起贴）
-2. 选一批背景图（自动轮换）
-3. 点「导出全部」
+## 这是什么
 
-全部卡片按同一个视觉模板批量出图，PNG 格式，直接拖进公众号后台即可。
+一个**双击就能用**的金句卡片生成器：左边粘贴文案（一行一条），右边选几张背景图，点一下批量导出 PNG/JPG。适合公众号图文、朋友圈、小红书、短视频封面等"文字 + 配图"的排版场景。
 
----
+整个项目只有 `index.html` 一个文件——没有 npm、没有构建、没有后端、没有 CDN 请求。**图片和文字只在自己的浏览器里处理，不会上传到任何服务器。**
+
+## 在线体验
+
+开启 GitHub Pages 后可直接在浏览器打开：`https://<你的用户名>.github.io/quote-card-studio/`
+
+## 快速开始
+
+```bash
+git clone https://github.com/zhuyanquan666-cell/quote-card-studio.git
+cd quote-card-studio
+# 直接双击 index.html
+```
+
+也可以只下载 `index.html`，双击打开。无需安装任何东西。
 
 ## 功能
 
-- **批量文案**：一行一条金句，空行自动忽略，条数不限
-- **背景轮换**：一次可选多张背景图，按顺序自动分配；不选背景时使用内置渐变
-- **三种尺寸**：1080×1440（3:4 公众号首图）/ 1080×1920（9:16 竖版）/ 1080×1080（1:1 方图）
-- **智能折行**：中文逐字测量折行，内容过长时自动缩小字号，不会溢出画面
-- **可调参数**：字号、字体（雅黑 / 思源黑体 / 宋体 / 楷体 / 等线）、字重、文字颜色、背景压暗强度
-- **底部署名**：可留空，留空则不绘制
-- **批量导出**：一键导出全部卡片，文件名取金句前 14 字，便于后续对号入座
-- **完全离线**：无网络请求、无 CDN、无追踪，图片读取走浏览器本地 `URL.createObjectURL`
+### 文案与输出
+- **批量生成**：文案一行一条，一次导出全部卡片
+- **背景轮换**：可选多张背景图，按顺序自动与文案一一配对，避免重复
+- **四种画布尺寸**：1080×1440（3:4 公众号首图）、1080×1920（9:16 竖版）、1080×1080（1:1 方图）、1080×608（16:9 横版封面）
+- **导出格式**：PNG（无损）/ JPG（可调质量，体积更小）
+- **导出文件名**：自动取文案前 14 字 + 序号，便于批量归档
 
----
+### 排版
+- 中文**逐字折行**，不会把词从中间劈开
+- 文字超长时**自动缩小字号**，并自动增加行距，保证不出界
+- 6 款字体（微软雅黑 / 思源黑体 / 宋体 / 楷体 / 等线）
+- 3 档字重、字色自选、居中或左对齐
+- **文字描边**：颜色与粗细可调，适合压在高对比背景上
+- 底部署名（如 `@老王讲道理`），可留空
 
-## 使用方法
+### 背景处理
+- **背景压暗** 0–85 级，保证文字在任何照片上都清晰
+- **背景虚化** 0–20 px，让背景不过度抢戏
+- 无背景图时自动生成一套深色渐变底
+- **拖拽上传**：把图片直接拖到右侧画布即可
 
-1. 下载本仓库，解压到任意文件夹
-2. **双击 `index.html`**，用 Chrome / Edge 打开
-3. 左上文本框粘贴金句（每行一条）
-4. 点「选择图片」，可多选作为背景
-5. 调字号、字体、压暗强度，右侧实时预览
-6. 点「导出全部」，图片会进浏览器的默认下载目录
+### 效率
+- **4 套风格模板**：经典 / 暖白 / 胶片 / 喜庆，一键切换整套配色排版
+- **设置持久化**：点"保存设置"写入 localStorage，下次打开自动恢复（含文案）
+- **角标位**：上传二维码或 Logo，自动放在右下角
+- 键盘 ← → 切换文案预览
+- 实时预览，所见即所得
 
-> 批量导出多张时，浏览器可能弹窗询问「是否允许下载多个文件」，点「允许」即可。
+## 使用技巧
 
----
+| 场景 | 建议参数 |
+| --- | --- |
+| 公众号首图 | 1080×1440，字号 64–76，压暗 40–55 |
+| 中老年向金句图 | 字号 72–90，压暗 50+，加 4px 描边 |
+| 文艺暖色调 | 暖白模板，字号 56–66，压暗 0–15，字体宋体 |
+| 短视频竖版 | 1080×1920，压暗 45，背景虚化 6–10 |
 
-## 参数建议
+- 批量导出时浏览器可能弹出"是否允许多个文件下载"，选择**允许**才能一次全部导出（个别浏览器需在地址栏图标处手动允许）
+- JPG 质量 92 是体积与画质较平衡的值；低于 75 会出现明显色块
+- 背景图建议准备 5–10 张同风格图片，轮换后整个图文系列观感统一
 
-| 场景 | 尺寸 | 字号 | 背景压暗 |
-|---|---|---|---|
-| 公众号首图 | 1080×1440 | 60–72 | 30–40 |
-| 竖版短视频封面 | 1080×1920 | 70–90 | 40–55 |
-| 朋友圈 / 九宫格 | 1080×1080 | 56–68 | 25–35 |
+## 项目结构
 
-背景图偏亮（白墙、天空）时把压暗调高；背景本身已经偏暗时可降到 15 以下。
-
----
+```
+quote-card-studio/
+├── index.html                  # 全部功能，单文件实现
+├── README.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── LICENSE
+├── screenshots/                # 界面与成品卡片预览图
+└── samples/
+    ├── quotes-sample.txt       # 示例文案
+    └── backgrounds/            # 3 张示例背景图（可直接试用）
+```
 
 ## 技术说明
 
-- 纯原生 HTML + CSS + Canvas 2D，无框架、无构建步骤
-- 文字折行基于 `CanvasRenderingContext2D.measureText` 逐字测量，对中英文混排做了保底处理
-- 导出走 `canvas.toBlob('image/png')`，保留完整分辨率
-
----
+- 原生 HTML + CSS + Canvas 2D，无框架、无构建步骤
+- 文字排版基于 `ctx.measureText` 逐字测量实现折行
+- 图片通过 `URL.createObjectURL` 本地读取，`canvas.toBlob` 本地导出，全程不联网
+- 兼容 Chrome / Edge / Firefox / Safari 的现代版本（需支持 Canvas 2D `filter`）
 
 ## 已知限制
 
-- 折行为逐字切分，超长英文单词不会被连字符断开（正常显示，只是不会在单词中间换行）
-- 背景图仅存在内存中，刷新页面需重新选择
-- 批量导出为主要浏览器的原生下载行为，若首次被拦截，需手动允许该站点多文件下载
-
----
+- 不支持富文本（加粗片段、行内换行样式）
+- 背景虚化依赖 Canvas `filter`，极老版本浏览器可能不生效
+- 一次导出数量过多（>100 张）时部分浏览器可能限流
 
 ## 贡献
 
-欢迎提 Issue 和 PR。比较想要的方向：
+欢迎提交 Issue 与 Pull Request。开发前请先看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-- 文字描边 / 双色渐变字
-- 底部进度点、二维码占位区
-- 预设模板保存与导入（JSON）
-- 导出 JPG 并压缩体积
+想加的功能方向：
 
----
+- [ ] 文字渐变 / 双色填充
+- [ ] 一次批量导出 ZIP 打包
+- [ ] 自定义模板的导入与导出（JSON）
+- [ ] 九宫格拼图预览
+- [ ] 简繁转换与竖排文字
 
 ## License
 
-[MIT](./LICENSE)
-*（内容由AI生成，仅供参考）*
+[MIT](LICENSE) © 2026 zhuyanquan666-cell
