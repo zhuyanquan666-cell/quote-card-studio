@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Card Studio · 金句卡片生成器</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1c1f26;
+    --line: #2c313b;
+    --text: #e8eaf0;
+    --sub: #8b93a3;
+    --accent: #ffb454;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+  .app { display: flex; height: 100vh; }
+
+  /* ---------- 左侧控制面板 ---------- */
+  .panel {
+    width: 340px; flex: 0 0 340px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    overflow-y: auto; padding: 18px;
+  }
+  .panel h1 { font-size: 16px; margin: 0 0 4px; letter-spacing: .5px; }
+  .panel h1 small { color: var(--sub); font-weight: 400; font-size: 11px; display: block; margin-top: 4px; }
+  .group { margin-top: 16px; }
+  .group > label {
+    display: block; font-size: 12px; color: var(--sub);
+    margin-bottom: 6px; letter-spacing: .3px;
+  }
+  textarea, input[type="text"], select {
+    width: 100%; background: #111419; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 10px; font-size: 13px; font-family: inherit;
+    outline: none; transition: border-color .15s;
+  }
+  textarea { resize: vertical; min-height: 130px; line-height: 1.65; }
+  textarea:focus, input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  input[type="color"] {
+    width: 100%; height: 34px; padding: 2px; border-radius: 8px;
+    border: 1px solid var(--line); background: #111419; cursor: pointer;
+  }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .val { float: right; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+  button {
+    border: 1px solid var(--line); background: #23272f; color: var(--text);
+    border-radius: 8px; padding: 10px 8px; font-size: 13px;
+    cursor: pointer; font-family: inherit; transition: all .15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.08); color: #1a1a1a; }
+  button:disabled { opacity: .45; cursor: not-allowed; border-color: var(--line); color: var(--sub); }
+  .hint { font-size: 11px; color: var(--sub); line-height: 1.7; margin-top: 6px; }
+  .counter { font-size: 13px; color: var(--sub); text-align: center; line-height: 34px; }
+
+  /* ---------- 右侧预览 ---------- */
+  .stage {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background:
+      radial-gradient(circle at 30% 20%, #1e222a 0%, #14161a 60%);
+    position: relative; overflow: hidden;
+  }
+  #cv {
+    max-width: 100%; max-height: 100%;
+    border-radius: 10px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.55);
+    background: #0d0f12;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+    background: rgba(28,31,38,.96); border: 1px solid var(--line);
+    color: var(--text); padding: 10px 18px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none;
+    transition: all .22s; z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <h1>Quote Card Studio
+      <small>金句卡片生成器 · 纯本地运行 · 不上传任何数据</small>
+    </h1>
+
+    <div class="group">
+      <label>金句文案（每行一条，空行自动忽略）</label>
+      <textarea id="quotes" spellcheck="false">你已翻身，万事登门
+慢慢来，一切都还来得及
+日子是过以后，不是过从前</textarea>
+    </div>
+
+    <div class="group">
+      <label>背景图（可多选，会自动轮换）</label>
+      <input type="text" id="bgName" readonly placeholder="未选择 · 使用渐变背景">
+      <div class="row" style="margin-top:8px">
+        <button id="pickBg">选择图片</button>
+        <button id="clearBg">清空</button>
+      </div>
+      <input type="file" id="bgFile" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="group">
+      <label>画布尺寸</label>
+      <select id="size">
+        <option value="1080x1440">1080 × 1440（3:4，公众号首图）</option>
+        <option value="1080x1920">1080 × 1920（9:16，竖版短视频）</option>
+        <option value="1080x1080">1080 × 1080（1:1，方图）</option>
+      </select>
+    </div>
+
+    <div class="group">
+      <label>字号 <span class="val" id="fsVal">64</span></label>
+      <input type="range" id="fontSize" min="32" max="110" step="2" value="64">
+    </div>
+
+    <div class="group">
+      <div class="row">
+        <div>
+          <label>字体</label>
+          <select id="family">
+            <option value="'Microsoft YaHei','PingFang SC',sans-serif">微软雅黑</option>
+            <option value="'Source Han Sans SC','Noto Sans SC','Microsoft YaHei',sans-serif">思源黑体</option>
+            <option value="'SimSun','Songti SC',serif">宋体</option>
+            <option value="'KaiTi','STKaiti',serif">楷体</option>
+            <option value="'DengXian','Microsoft YaHei',sans-serif">等线</option>
+          </select>
+        </div>
+        <div>
+          <label>字重</label>
+          <select id="weight">
+            <option value="700">粗体</option>
+            <option value="600">中粗</option>
+            <option value="400">常规</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <label>文字颜色</label>
+      <input type="color" id="color" value="#ffffff">
+    </div>
+
+    <div class="group">
+      <label>背景压暗 <span class="val" id="ovVal">35</span></label>
+      <input type="range" id="overlay" min="0" max="80" step="5" value="35">
+      <div class="hint">背景偏亮时调高，保证文字看得清。</div>
+    </div>
+
+    <div class="group">
+      <label>底部署名（可留空）</label>
+      <input type="text" id="sign" placeholder="如：@老王讲道理" value="">
+    </div>
+
+    <div class="btns">
+      <button id="prev">上一张</button>
+      <button id="next">下一张</button>
+      <div class="counter" id="counter">1 / 3</div>
+      <div class="counter"></div>
+      <button id="exportOne" class="primary">导出当前</button>
+      <button id="exportAll" class="primary">导出全部</button>
+    </div>
+    <div class="hint">
+      导出为 PNG，直接拖进公众号后台即可。<br>
+      批量导出时浏览器可能提示「允许多个文件下载」，点允许。
+    </div>
+  </aside>
+
+  <main class="stage">
+    <canvas id="cv"></canvas>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  const cv = $('cv');
+  const ctx = cv.getContext('2d');
+
+  const el = {
+    quotes: $('quotes'),
+    bgFile: $('bgFile'),
+    bgName: $('bgName'),
+    pickBg: $('pickBg'),
+    clearBg: $('clearBg'),
+    size: $('size'),
+    fontSize: $('fontSize'),
+    fsVal: $('fsVal'),
+    family: $('family'),
+    weight: $('weight'),
+    color: $('color'),
+    overlay: $('overlay'),
+    ovVal: $('ovVal'),
+    sign: $('sign'),
+    prev: $('prev'),
+    next: $('next'),
+    counter: $('counter'),
+    exportOne: $('exportOne'),
+    exportAll: $('exportAll'),
+    toast: $('toast')
+  };
+
+  let images = [];     // 已加载的背景图 Image 列表
+  let index = 0;       // 当前预览的金句序号
+  let busy = false;    // 批量导出防重入
+
+  /* ---------------- 工具函数 ---------------- */
+
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 1800);
+  }
+
+  function readQuotes() {
+    return el.quotes.value
+      .split('\n')
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+  }
+
+  function currentSize() {
+    const parts = el.size.value.split('x');
+    return { w: parseInt(parts[0], 10), h: parseInt(parts[1], 10) };
+  }
+
+  function safeName(text, i) {
+    const base = text.replace(/[\\/:*?"<>|\s]/g, '').slice(0, 14) || 'quote';
+    return base + '_' + String(i + 1).padStart(2, '0') + '.png';
+  }
+
+  /* 等比裁剪铺满画布 */
+  function drawCover(img, W, H) {
+    const ir = img.width / img.height;
+    const cr = W / H;
+    let dw, dh, dx, dy;
+    if (ir > cr) { dh = H; dw = H * ir; dx = (W - dw) / 2; dy = 0; }
+    else { dw = W; dh = W / ir; dx = 0; dy = (H - dh) / 2; }
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  /* 逐字折行（中文友好） */
+  function wrapText(text, maxWidth) {
+    const lines = [];
+    let cur = '';
+    const chars = Array.from(text);
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const test = cur + ch;
+      if (ctx.measureText(test).width > maxWidth && cur !== '') {
+        lines.push(cur);
+        cur = ch;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur !== '') lines.push(cur);
+    return lines;
+  }
+
+  /* ---------------- 绘制 ---------------- */
+
+  function paint(i) {
+    const quotes = readQuotes();
+    const size = currentSize();
+    const W = size.w, H = size.h;
+
+    cv.width = W;
+    cv.height = H;
+
+    const text = quotes.length ? quotes[i] : '在左侧输入金句，每行一条';
+
+    /* 1. 背景 */
+    if (images.length) {
+      drawCover(images[i % images.length], W, H);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#2b3240');
+      g.addColorStop(0.55, '#1d2330');
+      g.addColorStop(1, '#11151c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    /* 2. 压暗遮罩 */
+    const ov = parseInt(el.overlay.value, 10);
+    if (ov > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,' + (ov / 100) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    /* 3. 正文 */
+    const family = el.family.value;
+    const weight = el.weight.value;
+    const maxWidth = W * 0.78;
+    let fontSize = parseInt(el.fontSize.value, 10);
+
+    ctx.font = weight + ' ' + fontSize + 'px ' + family;
+    let lines = wrapText(text, maxWidth);
+
+    /* 超出行数上限时自动缩小字号 */
+    while (lines.length > 8 && fontSize > 30) {
+      fontSize -= 4;
+      ctx.font = weight + ' ' + fontSize + 'px ' + family;
+      lines = wrapText(text, maxWidth);
+    }
+    while (lines.length * fontSize * 1.55 > H * 0.74 && fontSize > 30) {
+      fontSize -= 4;
+      ctx.font = weight + ' ' + fontSize + 'px ' + family;
+      lines = wrapText(text, maxWidth);
+    }
+
+    const lineHeight = fontSize * 1.55;
+    const totalHeight = lines.length * lineHeight;
+    const sign = el.sign.value.trim();
+    let y = H / 2 - totalHeight / 2 + lineHeight / 2;
+    if (sign) y -= lineHeight * 0.35;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = el.color.value;
+    ctx.shadowColor = 'rgba(0,0,0,.5)';
+    ctx.shadowBlur = fontSize * 0.3;
+
+    for (let k = 0; k < lines.length; k++) {
+      ctx.fillText(lines[k], W / 2, y);
+      y += lineHeight;
+    }
+    ctx.shadowBlur = 0;
+
+    /* 4. 署名 */
+    if (sign) {
+      ctx.font = Math.round(fontSize * 0.4) + 'px ' + family;
+      ctx.fillStyle = el.color.value;
+      ctx.globalAlpha = 0.72;
+      ctx.fillText(sign, W / 2, H - Math.round(W * 0.085));
+      ctx.globalAlpha = 1;
+    }
+
+    /* 5. 计数 */
+    const total = Math.max(quotes.length, 1);
+    el.counter.textContent = (Math.min(i, total - 1) + 1) + ' / ' + total;
+    el.prev.disabled = i <= 0;
+    el.next.disabled = i >= total - 1;
+  }
+
+  function refresh() {
+    const quotes = readQuotes();
+    const total = Math.max(quotes.length, 1);
+    if (index > total - 1) index = total - 1;
+    if (index < 0) index = 0;
+    paint(index);
+  }
+
+  /* ---------------- 导出 ---------------- */
+
+  function exportAt(i) {
+    return new Promise(function (resolve) {
+      paint(i);
+      cv.toBlob(function (blob) {
+        if (!blob) { resolve(false); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName(readQuotes()[i] || 'quote', i);
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        resolve(true);
+      }, 'image/png');
+    });
+  }
+
+  function nextFrame() {
+    return new Promise(function (r) { setTimeout(r, 380); });
+  }
+
+  async function exportAll() {
+    if (busy) return;
+    const quotes = readQuotes();
+    if (!quotes.length) { toast('先输入至少一条金句'); return; }
+    busy = true;
+    el.exportAll.disabled = true;
+    const keep = index;
+    for (let i = 0; i < quotes.length; i++) {
+      el.exportAll.textContent = '导出中 ' + (i + 1) + '/' + quotes.length;
+      await exportAt(i);
+      await nextFrame();
+    }
+    paint(keep);
+    el.exportAll.textContent = '导出全部';
+    el.exportAll.disabled = false;
+    busy = false;
+    toast('已导出 ' + quotes.length + ' 张');
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+
+  el.quotes.addEventListener('input', refresh);
+
+  el.pickBg.addEventListener('click', function () { el.bgFile.click(); });
+
+  el.bgFile.addEventListener('change', function (e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const loaded = [];
+    let done = 0;
+    files.forEach(function (f) {
+      const img = new Image();
+      img.onload = function () {
+        loaded.push(img);
+        done++;
+        if (done === files.length) {
+          images = loaded;
+          el.bgName.value = files.length + ' 张背景图（轮换使用）';
+          refresh();
+        }
+      };
+      img.onerror = function () {
+        done++;
+        if (done === files.length) {
+          if (loaded.length) images = loaded;
+          toast('部分图片读取失败');
+          refresh();
+        }
+      };
+      img.src = URL.createObjectURL(f);
+    });
+  });
+
+  el.clearBg.addEventListener('click', function () {
+    images = [];
+    el.bgFile.value = '';
+    el.bgName.value = '';
+    refresh();
+  });
+
+  el.size.addEventListener('change', refresh);
+  el.family.addEventListener('change', refresh);
+  el.weight.addEventListener('change', refresh);
+  el.color.addEventListener('input', refresh);
+  el.sign.addEventListener('input', refresh);
+
+  el.fontSize.addEventListener('input', function () {
+    el.fsVal.textContent = el.fontSize.value;
+    refresh();
+  });
+
+  el.overlay.addEventListener('input', function () {
+    el.ovVal.textContent = el.overlay.value;
+    refresh();
+  });
+
+  el.prev.addEventListener('click', function () {
+    index = Math.max(0, index - 1);
+    refresh();
+  });
+
+  el.next.addEventListener('click', function () {
+    index = Math.min(Math.max(readQuotes().length, 1) - 1, index + 1);
+    refresh();
+  });
+
+  el.exportOne.addEventListener('click', function () {
+    const quotes = readQuotes();
+    if (!quotes.length) { toast('先输入至少一条金句'); return; }
+    exportAt(index).then(function (ok) { if (ok) toast('已导出当前这张'); });
+  });
+
+  el.exportAll.addEventListener('click', exportAll);
+
+  /* 键盘左右切换 */
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft') el.prev.click();
+    if (e.key === 'ArrowRight') el.next.click();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
